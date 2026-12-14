@@ -194,7 +194,7 @@ const SHOP=[
  {id:'slot',n:'틀 한 칸 더',d:'굽는 칸 +1',lv:()=>S.slots.length-2,max:10,c:l=>250*1.55**l,buy:()=>S.slots.push({s:'empty',t:0})},
  {id:'ladle',n:'큰 국자',d:'반죽 붓는 시간 25% 단축',lv:()=>S.ladle,max:5,c:l=>300*1.9**l,buy:()=>S.ladle++},
  {id:'heat',n:'화력 올리기',d:'굽는 시간 20% 단축',lv:()=>S.heat,max:5,c:l=>500*2**l,buy:()=>S.heat++},
- {id:'price',n:'좋은 재료 주문하기',d:()=>`맛있어지면 배식구 너머에서 한 개에 ${fmt(price())}원 → ${fmt(price()+25)}원을 쳐 준다`,lv:()=>S.price,max:12,c:l=>600*2.1**l,buy:()=>S.price++},
+ {id:'price',n:'좋은 재료 주문하기',d:()=>`맛있어지면 배식구 너머에서 한 개에 ${fmt(price())}원 → ${fmt(price()+25)}원을 쳐 준다`,lv:()=>S.price,max:12,c:l=>1500*2.2**l,buy:()=>S.price++},
  ...MACH.map(m=>({id:m.id,n:m.n,d:m.d+' · 레벨마다 빨라짐',lv:()=>S.m[m.id],max:6,c:l=>m.c*1.9**l,buy:()=>S.m[m.id]++}))];
 const NEED={empty:'ladle',batter:'spoon',flip:'tong',done:'tong',burnt:'tong'};
 const TN={ladle:'국자',spoon:'팥 숟가락',tong:'집게'};
