@@ -35,7 +35,13 @@ h1{font:400 clamp(28px,3.6vw,40px)/1.05 Jua,sans-serif;margin:0;letter-spacing:-
 .chip.go{background:var(--gold);color:#2a1500}
 .chips .none{font-size:13px;color:var(--soft);opacity:.7}
 .work{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:14px;align-items:start}
-.plate{background:var(--iron);border:4px solid var(--rim);border-radius:16px;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;box-shadow:0 14px 0 -4px #ff7a2f30}
+.plate{background:var(--iron);border:4px solid var(--rim);border-radius:16px;padding:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;box-shadow:0 14px 0 -4px #ff7a2f30}
+.pages{display:flex;gap:6px;margin-bottom:8px;align-items:center;flex-wrap:wrap}
+.pages button{position:relative;min-height:38px;padding:6px 14px;border-radius:10px;border:2px solid var(--line);background:#ffffff08;color:var(--ink);font:400 16px Jua,sans-serif;cursor:pointer}
+.pages button[aria-pressed=true]{border-color:var(--gold);background:var(--gold);color:#2a1500}
+.pages button i{position:absolute;top:-5px;right:-5px;width:12px;height:12px;border-radius:50%;background:var(--red);display:none}
+.pages button.al i{display:block}
+.pk{font-size:13px;color:var(--soft);margin-left:4px}
 .slot{position:relative;background:#1d1c20;border:0;border-radius:12px;padding:8px 6px 6px;color:var(--ink);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:112px;-webkit-tap-highlight-color:transparent}
 .slot:focus-visible{outline:3px solid var(--gold)}
 .slot{-webkit-touch-callout:none;touch-action:none}
@@ -137,7 +143,7 @@ h2{font:400 21px/1.1 Jua,sans-serif;margin:0 0 10px}
     <div class="chips" id="chips"></div>
     <div class="work">
       <div>
-        <div class="plate" id="plate"></div>
+        <div class="pages" id="pages"></div><div class="plate" id="plate"></div>
         <div class="tools" role="group" aria-label="도구">
           <button class="tool" data-t="ladle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 14a6 6 0 0 0 12 0z" fill="currentColor"/><path d="M14 13 22 3"/></svg>국자 <kbd>1</kbd></button>
           <button class="tool" data-t="spoon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="8" cy="16" rx="5" ry="6" fill="currentColor"/><path d="M11 11 21 3"/></svg>팥 숟가락 <kbd>2</kbd></button>
@@ -184,9 +190,10 @@ const FR=[
  '세 번째 조각. "기계를 들이면 손이 비어. 그 손으로 찾아."',
  '네 번째 조각. "문은 화로 뒤에 있어. 이제 거의 다 왔어."',
  '다섯 번째 조각이 맞물리자 열쇠가 되었다. 화로 뒤에서 차가운 바람이 새어 들어온다.'];
-const fresh=()=>({money:0,delivered:0,made:0,burnt:0,slots:[{s:'empty',t:0},{s:'empty',t:0}],tray:[],m:{disp:0,inj:0,flip:0,grab:0,conv:0},heat:0,ladle:0,price:0,hv:0,keys:0,found:0,lost:0,fl:{o:0,r:0,f:0},cdone:[],ends:[],seen:[],log:[],won:0,start:Date.now(),tool:'ladle'});
+const fresh=()=>({money:0,delivered:0,made:0,burnt:0,slots:[{s:'empty',t:0},{s:'empty',t:0}],tray:[],m:{disp:0,inj:0,flip:0,grab:0,conv:0},heat:0,ladle:0,plates:1,page:0,price:0,hv:0,keys:0,found:0,lost:0,fl:{o:0,r:0,f:0},cdone:[],ends:[],seen:[],log:[],won:0,start:Date.now(),tool:'ladle'});
 let S=fresh();
 const fmt=n=>{n=Math.floor(n);return n>=1e8?(n/1e8).toFixed(2)+'억':n>=1e4?(n/1e4).toFixed(n>=1e6?0:1)+'만':n.toLocaleString('ko-KR')};
+const PER=6,maxOf=it=>typeof it.max==='function'?it.max():it.max;
 const price=()=>10+10*S.price, cookT=()=>3*.8**S.heat, pourT=()=>1.4*.75**S.ladle, BURN=5;
 const MACH=[
  {id:'disp',n:'반죽 디스펜서',d:'빈 칸에 반죽을 붓는다',c:1000},
@@ -195,7 +202,8 @@ const MACH=[
  {id:'grab',n:'집게 로봇',d:'다 구운 건 꺼내고 탄 건 버린다',c:3800},
  {id:'conv',n:'배식 컨베이어',d:'쟁반을 배식구로 보낸다',c:1500}];
 const SHOP=[
- {id:'slot',n:'틀 한 칸 더',d:'굽는 칸 +1',lv:()=>S.slots.length-2,max:10,c:l=>100*1.6**l,buy:()=>S.slots.push({s:'empty',t:0})},
+ {id:'slot',n:'틀 한 칸 더',d:()=>S.slots.length>=S.plates*PER?'판이 꽉 찼어요. 새 판이 필요해요':'지금 판에 굽는 칸 +1 (판마다 6칸)',lv:()=>S.slots.length-2,max:()=>S.plates*PER-2,c:l=>100*1.4**l,buy:()=>{S.slots.push({s:'empty',t:0});S.page=Math.floor((S.slots.length-1)/PER)}},
+ {id:'plate',n:'새 판 들이기',d:()=>S.slots.length>=S.plates*PER?'다음 페이지에 새 판, 칸 2개 포함':'지금 판 6칸을 다 채워야 들일 수 있어요',lv:()=>S.plates-1,max:3,need:()=>S.slots.length>=S.plates*PER,c:l=>[3000,15000,60000][Math.min(l,2)],buy:()=>{S.plates++;S.slots.push({s:'empty',t:0},{s:'empty',t:0});S.page=S.plates-1}},
  {id:'ladle',n:'큰 국자',d:'반죽 붓는 시간 25% 단축',lv:()=>S.ladle,max:5,c:l=>150*1.8**l,buy:()=>S.ladle++},
  {id:'heat',n:'화력 올리기',d:'굽는 시간 20% 단축',lv:()=>S.heat,max:5,c:l=>300*2**l,buy:()=>S.heat++},
  {id:'price',n:'좋은 재료 주문하기',d:()=>`맛있어지면 배식구 너머에서 한 개에 ${fmt(price())}원 → ${fmt(price()+10)}원을 쳐 준다`,lv:()=>S.price,max:12,c:l=>250*1.9**l,buy:()=>S.price++},
@@ -222,21 +230,25 @@ function crack(){const i=S.tray.indexOf(1);if(i<0)return;S.tray.splice(i,1);S.fo
   addNote(S.lost&&S.keys===1&&S.found>1?'또 열쇠 손잡이 조각이 나왔다. 누군가 다시 만들어 넣었다: "이번엔 지켜 줘."':FR[S.keys-1],1);renderDoor()}
 
 /* plate */
-let built=-1;
-function buildPlate(){built=S.slots.length;$('plate').innerHTML=S.slots.map((_,i)=>`<button class="slot" data-i="${i}" aria-label="${i+1}번 칸"><svg viewBox="0 0 200 120" aria-hidden="true"><path class="cav" d="${FISH}"/><g transform="translate(9 5) scale(.91)"><path class="fish" d="${FISH}"/><g class="sc">${SC}</g><circle class="eye" cx="42" cy="52" r="6"/></g></svg><span class="bar"><i></i></span><span class="lab"></span></button>`).join('')}
-function drawPlate(){if(built!==S.slots.length)buildPlate();
-  document.querySelectorAll('.slot').forEach((el,i)=>{const sl=S.slots[i],cook=sl.s==='cookA'||sl.s==='cookB',warn=sl.s==='flip'||sl.s==='done';
+let built='';
+function buildPlate(){const pg=S.page||0;built=S.slots.length+':'+pg+':'+S.plates;$('plate').innerHTML=S.slots.map((_,i)=>i).filter(i=>Math.floor(i/PER)===pg).map(i=>`<button class="slot" data-i="${i}" aria-label="${i+1}번 칸"><svg viewBox="0 0 200 120" aria-hidden="true"><path class="cav" d="${FISH}"/><g transform="translate(9 5) scale(.91)"><path class="fish" d="${FISH}"/><g class="sc">${SC}</g><circle class="eye" cx="42" cy="52" r="6"/></g></svg><span class="bar"><i></i></span><span class="lab"></span></button>`).join('');drawPages()}
+function drawPages(){const n=S.plates||1;$('pages').innerHTML=n>1?Array.from({length:n},(_,p)=>`<button data-p="${p}" aria-pressed="${p===(S.page||0)}">${p+1}판<i></i></button>`).join('')+'<span class="pk">Q · E 키로 넘기기</span>':''}
+function alertPages(){document.querySelectorAll('#pages [data-p]').forEach(b=>{const p=+b.dataset.p;b.classList.toggle('al',p!==(S.page||0)&&S.slots.some((s,i)=>Math.floor(i/PER)===p&&(s.s==='flip'||s.s==='done'||s.s==='burnt')))})}
+function goPage(p){const n=S.plates||1;S.page=(p+n)%n;pour=null;hud()}
+function drawPlate(){if(built!==S.slots.length+':'+(S.page||0)+':'+S.plates)buildPlate();
+  document.querySelectorAll('.slot').forEach(el=>{const i=+el.dataset.i,sl=S.slots[i];if(!sl)return;const cook=sl.s==='cookA'||sl.s==='cookB',warn=sl.s==='flip'||sl.s==='done';
     const pr=sl.s==='empty'&&sl.p>0,lab=pr?(pour===i?'붓는 중':'더 부어요'):LAB[sl.s],le=el.querySelector('.lab');
     if(el.dataset.s!==sl.s)el.dataset.s=sl.s;
     if(le.textContent!==lab)le.textContent=lab;
     el.classList.toggle('pouring',pr);el.querySelector('.fish').style.opacity=pr?Math.min(1,.15+sl.p/pourT()):'';
     const b=el.querySelector('.bar');b.classList.toggle('hot',warn);
-    b.firstChild.style.width=(pr?Math.min(1,sl.p/pourT()):cook?Math.min(1,sl.t/cookT()):warn?Math.max(0,1-sl.t/BURN):0)*100+'%'})}
+    b.firstChild.style.width=(pr?Math.min(1,sl.p/pourT()):cook?Math.min(1,sl.t/cookT()):warn?Math.max(0,1-sl.t/BURN):0)*100+'%'});alertPages()}
 let pour=null;
 const stopPour=()=>{pour=null};
 $('plate').addEventListener('pointerdown',e=>{const el=e.target.closest('.slot');if(!el||S.tool!=='ladle')return;const i=+el.dataset.i;if(S.slots[i].s!=='empty')return;e.preventDefault();pour=i;hint('')});
 addEventListener('pointerup',stopPour);addEventListener('pointercancel',stopPour);
 $('plate').addEventListener('pointerout',e=>{const el=e.target.closest('.slot');if(pour!==null&&el&&+el.dataset.i===pour&&!el.contains(e.relatedTarget))stopPour()});
+$('pages').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)goPage(+b.dataset.p)});
 $('plate').addEventListener('contextmenu',e=>e.preventDefault());
 $('plate').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const el=e.target.closest('.slot');if(!el||S.tool!=='ladle'||S.slots[+el.dataset.i].s!=='empty')return;e.preventDefault();pour=+el.dataset.i});
 $('plate').addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' ')stopPour()});
@@ -249,7 +261,7 @@ $('plate').addEventListener('click',e=>{const el=e.target.closest('.slot');if(!e
 /* tools */
 function setTool(t){S.tool=t;document.querySelectorAll('.tool').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))}
 document.querySelectorAll('.tool').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const t={1:'ladle',2:'spoon',3:'tong'}[e.key];if(t)setTool(t);if(e.key==='Escape'&&!$('ov').dataset.lock)$('ov').hidden=true});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const t={1:'ladle',2:'spoon',3:'tong'}[e.key];if(t)setTool(t);if(e.code==='KeyQ')goPage((S.page||0)-1);if(e.code==='KeyE')goPage((S.page||0)+1);if(e.key==='Escape'&&!$('ov').dataset.lock)$('ov').hidden=true});
 let ht;function hint(t){$('hint').textContent=t;clearTimeout(ht);if(t)ht=setTimeout(()=>{$('hint').textContent=guide()},1800)}
 const guide=()=>S.made<1?'국자(1)를 들고 빈 칸을 꾹 눌러 반죽을 붓고, 팥 숟가락(2)으로 팥을 넣어요. 노릇해지면 집게(3)로 뒤집고 꺼내요.':S.delivered<1?'꺼낸 붕어빵은 쟁반에 모여요. 배식구를 눌러 보내세요.':'';
 
@@ -269,9 +281,9 @@ function drawChips(){const on=MACH.filter(m=>S.m[m.id]);$('chips').innerHTML=on.
 function flash(id){const c=$('c-'+id);if(c){c.classList.add('go');setTimeout(()=>c.classList.remove('go'),140)}}
 
 /* shop */
-function drawShop(){$('shop').innerHTML=SHOP.map(it=>{const l=it.lv(),mx=l>=it.max;return`<button class="buy" data-s="${it.id}" ${mx?'disabled':''}><span class="nm">${it.n}<span class="lv">${it.id in S.m?(l?'Lv'+l:'없음'):'+'+l}</span></span><span class="cost">${mx?'최대':fmt(it.c(l))+'원'}</span><span class="ds">${typeof it.d==='function'?it.d():it.d}</span></button>`}).join('');refreshShop()}
-function refreshShop(){document.querySelectorAll('.buy').forEach(b=>{const it=SHOP.find(x=>x.id===b.dataset.s),l=it.lv();b.disabled=l>=it.max||S.money<it.c(l)})}
-$('shop').addEventListener('click',e=>{const b=e.target.closest('.buy');if(!b)return;const it=SHOP.find(x=>x.id===b.dataset.s),l=it.lv(),c=it.c(l);if(l>=it.max||S.money<c)return;S.money-=c;it.buy();drawShop();drawChips();hud()});
+function drawShop(){$('shop').innerHTML=SHOP.map(it=>{const l=it.lv(),mx=l>=maxOf(it);return`<button class="buy" data-s="${it.id}" ${mx?'disabled':''}><span class="nm">${it.n}<span class="lv">${it.id in S.m?(l?'Lv'+l:'없음'):'+'+l}</span></span><span class="cost">${mx?'최대':fmt(it.c(l))+'원'}</span><span class="ds">${typeof it.d==='function'?it.d():it.d}</span></button>`}).join('');refreshShop()}
+function refreshShop(){document.querySelectorAll('.buy').forEach(b=>{const it=SHOP.find(x=>x.id===b.dataset.s),l=it.lv();b.disabled=l>=maxOf(it)||S.money<it.c(l)||!!(it.need&&!it.need())})}
+$('shop').addEventListener('click',e=>{const b=e.target.closest('.buy');if(!b)return;const it=SHOP.find(x=>x.id===b.dataset.s),l=it.lv(),c=it.c(l);if(l>=maxOf(it)||S.money<c||(it.need&&!it.need()))return;S.money-=c;it.buy();drawShop();drawChips();hud()});
 
 /* notes, door */
 function renderNotes(){$('notes').innerHTML=S.log.slice().reverse().map(n=>`<li class="${n.k?'k':''}"><small>${n.k?'붕어빵 속에서':n.d?n.d+'개 보낸 뒤':'처음'}</small></li>`).join('');
@@ -379,7 +391,7 @@ async function initCloud(){
 const rs=$('reset');let armed=0;
 rs.onclick=()=>{if(!armed){armed=1;rs.textContent='정말 지울까요? 한 번 더';rs.classList.add('warn');setTimeout(()=>{armed=0;rs.textContent='처음부터';rs.classList.remove('warn')},4000);return}doReset()};
 function doReset(){const e=S.ends||[];S=fresh();S.ends=e;S.at=Date.now();armed=0;rs.textContent='처음부터';rs.classList.remove('warn');boot()}
-function boot(){built=-1;trayDirty=1;setTool(S.tool||'ladle');drawShop();drawChips();renderNotes();renderDoor();checkNotes();save();hud()}
+function boot(){S.plates=Math.max(S.plates||1,Math.ceil(S.slots.length/PER));S.page=Math.min(S.page||0,S.plates-1);built='';trayDirty=1;setTool(S.tool||'ladle');drawShop();drawChips();renderNotes();renderDoor();checkNotes();save();hud()}
 function start(data){let d=data&&data.slots?data:null;
   if(!d){try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}
   if(d)S=Object.assign(fresh(),d,{m:Object.assign(fresh().m,d.m||{}),fl:Object.assign(fresh().fl,d.fl||{})});
