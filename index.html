@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>붕어빵 타이쿤</title>
-<meta name="claude:search" content="지하 조리실에 갇혀 붕어빵을 손으로 하나씩 굽는 인크리멘탈 게임. 국자로 반죽을 붓고, 팥을 넣고, 집게로 뒤집고 꺼내 배식구로 보내 돈을 벌고, 반죽 디스펜서·자동 뒤집개·컨베이어 같은 기계로 자동화한다. 배식구 쪽지와 붕어빵 속 열쇠 조각을 모아 탈출하는 엔딩이 있다. Potato Please, Universal Paperclips 같은 이야기형 방치 게임.">
+<meta name="claude:search" content="지하 조리실에 갇혀 붕어빵을 손으로 하나씩 굽는 인크리멘탈 게임. 국자로 반죽을 붓고, 팥을 넣고, 집게로 뒤집고 꺼내 배식구로 보내 돈을 벌고, 반죽 디스펜서·자동 뒤집개·컨베이어 같은 기계로 자동화한다. 배식구 쪽지와 붕어빵 속 열쇠 조각을 모아 탈출하는 이야기로, 중간 선택지에 따라 네 가지 엔딩이 갈린다. Potato Please, Universal Paperclips 같은 이야기형 방치 게임.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
@@ -110,6 +110,10 @@ h2{font:400 21px/1.1 Jua,sans-serif;margin:0 0 10px}
 .ovin dt{color:var(--soft);font-size:13px}.ovin dd{margin:0;font:400 21px Jua,sans-serif;white-space:nowrap}
 .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 .btns button{font:400 17px Jua,sans-serif;border-radius:99px;padding:10px 22px;min-height:46px;cursor:pointer;border:1px solid var(--line);background:none;color:var(--ink)}
+.btns.col{flex-direction:column;align-items:stretch;max-width:440px;margin-inline:auto}
+.gal{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0 6px}
+.gal span{padding:4px 12px;border-radius:99px;border:1px dashed var(--line);color:var(--soft);font-size:14px}
+.gal span.on{border-style:solid;border-color:var(--gold);color:var(--gold)}
 .btns button.pri{background:var(--gold);border-color:var(--gold);color:#2a1500}
 .snow{animation:fall 6s linear infinite}
 @keyframes fall{to{transform:translateY(40px)}}
@@ -165,7 +169,7 @@ const $=id=>document.getElementById(id),KEY='bungeo-v2';
 const FISH='M18 60C38 14 128 8 158 48L194 22 186 60 194 98 158 72C128 112 38 106 18 60Z';
 const SC=[0,1,2,3].map(i=>[0,1,2].map(j=>`<path d="M${64+i*20} ${40+j*14}q8 8 0 16"/>`).join('')).join('');
 const fishIcon=`<svg viewBox="0 0 200 120" aria-hidden="true"><path d="${FISH}"/></svg>`;
-const TH=[20,80,200,450,900];
+const TH=[20,80,200,450,900,1200];
 const NOTES=[
  [0,'눈을 떠 보니 창문도 문도 없는 조리실. 벽의 배식구에 쪽지가 꽂혀 있다: "구워서 보내라. 그러면 돈을 주겠다."'],
  [1,'배식구 너머에서 쪽지가 돌아왔다. "좋아. 계속."'],
@@ -180,7 +184,7 @@ const FR=[
  '세 번째 조각. "기계를 들이면 손이 비어. 그 손으로 찾아."',
  '네 번째 조각. "문은 화로 뒤에 있어. 이제 거의 다 왔어."',
  '다섯 번째 조각이 맞물리자 열쇠가 되었다. 화로 뒤에서 차가운 바람이 새어 들어온다.'];
-const fresh=()=>({money:0,delivered:0,made:0,burnt:0,slots:[{s:'empty',t:0},{s:'empty',t:0}],tray:[],m:{disp:0,inj:0,flip:0,grab:0,conv:0},heat:0,ladle:0,price:0,hv:0,keys:0,seen:[],log:[],won:0,start:Date.now(),tool:'ladle'});
+const fresh=()=>({money:0,delivered:0,made:0,burnt:0,slots:[{s:'empty',t:0},{s:'empty',t:0}],tray:[],m:{disp:0,inj:0,flip:0,grab:0,conv:0},heat:0,ladle:0,price:0,hv:0,keys:0,found:0,lost:0,fl:{o:0,r:0,f:0},cdone:[],ends:[],seen:[],log:[],won:0,start:Date.now(),tool:'ladle'});
 let S=fresh();
 const fmt=n=>{n=Math.floor(n);return n>=1e8?(n/1e8).toFixed(2)+'억':n>=1e4?(n/1e4).toFixed(n>=1e6?0:1)+'만':n.toLocaleString('ko-KR')};
 const price=()=>50+25*S.price, cookT=()=>3*.8**S.heat, pourT=()=>1.4*.75**S.ladle, BURN=5;
@@ -209,12 +213,13 @@ function act(i,tool){const sl=S.slots[i];if(!sl)return 0;
     if(sl.s==='burnt'){S.burnt++;return set(sl,'empty')}}
   return 0}
 function set(sl,s){sl.s=s;sl.t=0;sl.p=0;return 1}
-function toTray(){S.made++;const h=S.hv<5&&S.delivered>=TH[S.hv];if(h)S.hv++;S.tray.push(h?1:0);trayDirty=1}
+function toTray(){S.made++;const h=S.hv<5+(S.lost||0)&&S.delivered>=TH[S.hv];if(h)S.hv++;S.tray.push(h?1:0);trayDirty=1}
 function send(){const n=S.tray.filter(x=>!x).length;if(!n)return 0;S.tray=S.tray.filter(x=>x);S.money+=n*price();S.delivered+=n;trayDirty=1;
   const h=$('hatch');h.classList.add('sent');setTimeout(()=>h.classList.remove('sent'),120);checkNotes();return 1}
 function addNote(t,k){S.log.push({t,k:k?1:0,d:S.delivered});renderNotes();toast(t)}
 function checkNotes(){NOTES.forEach(([at,t],i)=>{if(S.delivered>=at&&!S.seen.includes(i)){S.seen.push(i);addNote(t)}})}
-function crack(){const i=S.tray.indexOf(1);if(i<0)return;S.tray.splice(i,1);S.keys++;trayDirty=1;addNote(FR[S.keys-1],1);renderDoor()}
+function crack(){const i=S.tray.indexOf(1);if(i<0)return;S.tray.splice(i,1);S.found=(S.found||0)+1;S.keys++;trayDirty=1;
+  addNote(S.lost&&S.keys===1&&S.found>1?'또 열쇠 손잡이 조각이 나왔다. 누군가 다시 만들어 넣었다: "이번엔 지켜 줘."':FR[S.keys-1],1);renderDoor()}
 
 /* plate */
 let built=-1;
@@ -275,28 +280,68 @@ function renderDoor(){$('doorWrap').innerHTML=S.keys>=5?'<button class="door" id
   $('keys').innerHTML=Array.from({length:5},(_,i)=>`<i class="${i<S.keys?'on':''}"></i>`).join('')}
 let tt;function toast(m){document.querySelector('.toast')?.remove();const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);clearTimeout(tt);tt=setTimeout(()=>t.remove(),4200)}
 
+/* choices */
+const CH=[
+ {id:'c1',when:()=>S.delivered>=10,t:'배식구 옆에 몽당연필이 굴러 있다. 쪽지 뒷면에 답장을 쓸 수 있을 것 같다.',a:[['"여기서 내보내 주세요."',{r:1},'답장이 돌아왔다: "붕어빵이나 구워라."'],['"더 열심히 굽겠습니다."',{o:1},'답장이 돌아왔다: "착하군. 계속."']]},
+ {id:'c2',when:()=>S.delivered>=120,t:'벽 너머에서 똑, 똑, 똑. 누군가 틀을 두드리는 소리가 쉬지 않는다.',a:[['같은 박자로 벽을 두드려 답한다',{f:1},'잠시 조용하더니, 똑 똑. 누군가 대답했다.'],['못 들은 척 반죽을 붓는다',{o:1},'소리는 밤새 이어지다 멎었다.']]},
+ {id:'c3',when:()=>S.keys>=1,t:'손바닥 위의 녹슨 열쇠 조각. 배식구에는 "이상한 것을 발견하면 보내라. 보상하겠다."라고 적혀 있다.',a:[['조각을 앞치마 속에 숨긴다',{r:1},'조각을 숨겼다. 심장이 쿵쾅거린다.'],['배식구로 보내 신고한다',{o:2,report:1},'배식구 너머에서 3,000원과 쪽지가 왔다: "잘했다."']]},
+ {id:'c4',when:()=>S.delivered>=300,t:'벽 아래에 손가락 하나 들어갈 틈이 있다. 그 너머에서 배고픈 숨소리가 들린다.',a:[['갓 구운 붕어빵을 틈으로 밀어 넣는다',{f:1},'틈 너머에서 작은 목소리: "고마워. 나도 요리사야."'],['쪽지대로 신경 쓰지 않는다',{o:1},'숨소리는 점점 작아졌다.']]},
+ {id:'c5',when:()=>S.delivered>=650,t:'쪽지: "너는 몇 번째 요리사인지 기억하나?" 연필이 아직 손에 있다.',a:[['"기억 안 납니다."',{o:1},'"그게 좋다."'],['"마지막 요리사."',{r:1},'한참 뒤에야 답장이 왔다. 글씨가 떨리고 있었다: "두고 보자."']]},
+ {id:'c6',when:()=>S.delivered>=1000&&S.keys<5&&S.fl.o>=3,t:'배식구로 금테 두른 쪽지가 들어왔다: "너만큼 성실한 요리사는 처음이다. 이 조리실의 주방장이 되겠나? 다음 요리사들에게 쪽지를 쓰는 일이다."',a:[['주방장이 된다',{chef:1},''],['아직은 굽기만 하겠다',{},'"생각이 바뀌면 말해라."']]}];
+function showChoice(c){const o=$('ov');o.dataset.lock='1';o.innerHTML='<div class="ovin"><h2>어떻게 할까</h2><p id="cq"></p><div class="btns col" id="cb"></div></div>';$('cq').textContent=c.t;
+  c.a.forEach(([lab,eff,res])=>{const b=document.createElement('button');b.textContent=lab;b.onclick=()=>pick(c,lab,eff,res);$('cb').append(b)});
+  o.hidden=false;$('cb').firstChild.focus()}
+function pick(c,lab,eff,res){S.cdone.push(c.id);for(const k of['o','r','f'])if(eff[k])S.fl[k]+=eff[k];
+  if(eff.report){S.keys=Math.max(0,S.keys-1);S.lost=1;S.money+=3000;renderDoor()}
+  const o=$('ov');o.hidden=true;o.dataset.lock='';
+  if(eff.chef){ending('chef');return}
+  if(res)addNote(`${lab} → ${res}`);hud()}
+
 /* ending */
-function choice(){const o=$('ov');o.dataset.lock='';o.innerHTML=`<div class="ovin"><h2>열쇠가 돌아간다</h2><p>문 너머로 위로 올라가는 좁은 계단이 보인다. 뒤에서는 틀이 계속 달그락거린다. 기계들은 네가 없어도 구울 것이다.</p><div class="btns"><button class="pri" id="go">계단을 올라간다</button><button id="stay">조금 더 굽는다</button></div></div>`;o.hidden=false;$('go').onclick=ending;$('stay').onclick=()=>o.hidden=true;$('go').focus()}
-function ending(){S.won=S.won||Date.now();save();let s=9;const r=()=>(s=s*16807%2147483647)/2147483647;
+const ENDS={
+ alone:{n:'혼자 탈출',h:'바깥은 겨울밤이었다',p:'계단 끝은 골목 모퉁이의 붕어빵 포장마차 바로 아래였다. 주인 할머니가 김 나는 봉투를 내민다. "고생했어. 이번엔 네가 먹을 차례야." 뒤돌아보니 계단 입구는 이미 닫혀 있었다. 발밑에서는 아직도 틀 소리가 난다.'},
+ together:{n:'함께 탈출',h:'둘이서 굽는 포장마차',p:'열쇠로 벽의 작은 철문까지 열자, 밀가루투성이 요리사가 눈을 끔뻑였다. "네가 밀어 준 붕어빵 덕에 버텼어." 둘은 나란히 계단을 올라 눈 내리는 골목으로 나왔다. 다음 해 겨울, 그 골목에는 두 사람이 함께 굽는 포장마차가 생겼다.'},
+ truth:{n:'진실',h:'위층에는 아무도 없었다',p:'배식구 덮개를 뜯고 기어오르자 길게 늘어선 컨베이어와, 쪽지를 찍어 내는 낡은 타자기 한 대가 보였다. 손님도 주인도 없었다. 전원 레버를 내리자 건물 곳곳에서 틀 소리가 하나씩 멎었고, 수십 개의 조리실 문이 동시에 열렸다.'},
+ chef:{n:'새 주방장',h:'다음 요리사에게',p:'금테 두른 모자를 받았다. 이제 너는 배식구 너머에 앉아 쪽지를 쓴다. "구워서 보내라. 그러면 돈을 주겠다." 아래층에서 새 요리사가 눈을 뜨는 소리가 들린다. 잉크가 마르기를 기다리며, 너는 아주 잠깐 열쇠 조각을 떠올린다.'}};
+function choice(){const o=$('ov');o.dataset.lock='';const opts=[['go','계단을 혼자 올라간다','alone']];
+  if(S.fl.f>=2)opts.unshift(['tg','벽을 두드려 옆 칸 요리사와 함께 나간다','together']);
+  if(S.fl.r>=2)opts.push(['tr','계단 대신 배식구 너머로 쳐들어간다','truth']);
+  o.innerHTML=`<div class="ovin"><h2>열쇠가 돌아간다</h2><p>문 너머로 위로 올라가는 좁은 계단이 보인다. 뒤에서는 틀이 계속 달그락거린다.${S.fl.f>=2?' 벽 너머에서 똑 똑, 익숙한 박자가 들린다.':''}${S.fl.r>=2?' 배식구 덮개가 오늘따라 헐겁다.':''}</p><div class="btns col">${opts.map(([id,l],i)=>`<button id="${id}" class="${i?'':'pri'}">${l}</button>`).join('')}<button id="stay">조금 더 굽는다</button></div></div>`;
+  o.hidden=false;opts.forEach(([id,,k])=>$(id).onclick=()=>ending(k));$('stay').onclick=()=>o.hidden=true;$(opts[0][0]).focus()}
+function sceneSVG(k){let s=9;const r=()=>(s=s*16807%2147483647)/2147483647;
+  if(k==='truth'){
+    const doors=Array.from({length:8},(_,i)=>`<rect x="${20+i*72}" y="40" width="44" height="70" rx="4" fill="#ffe3a6" opacity="${(.45+r()*.5).toFixed(2)}"/>`).join('');
+    const fish=Array.from({length:9},(_,i)=>`<path d="${FISH}" transform="translate(${30+i*62} 176) scale(.22)" fill="#c4691c" stroke="#5a2c0a" stroke-width="6"/>`).join('');
+    const rollers=Array.from({length:20},(_,i)=>`<circle cx="${i*32+10}" cy="214" r="6" fill="#2c2a2e"/>`).join('');
+    return`<rect width="600" height="260" fill="#17120f"/>${doors}<rect x="0" y="200" width="600" height="14" fill="#46434b"/>${rollers}${fish}<rect x="420" y="120" width="110" height="60" rx="8" fill="#3a373e"/><rect x="436" y="100" width="78" height="26" fill="#efe3c2"/><rect x="548" y="120" width="10" height="60" fill="#5b5760"/><circle cx="553" cy="184" r="10" fill="#e0483e"/><rect y="230" width="600" height="30" fill="#0d0a08"/>`}
+  if(k==='chef'){
+    const bricks=Array.from({length:8},(_,j)=>Array.from({length:11},(_,i)=>`<rect x="${i*64+(j%2)*32-32}" y="${j*32}" width="60" height="28" fill="#2a2019"/>`).join('')).join('');
+    return`<rect width="600" height="260" fill="#1a130f"/>${bricks}<ellipse cx="300" cy="150" rx="230" ry="130" fill="#ffcf6b" opacity=".14"/><rect x="120" y="170" width="360" height="20" fill="#5a3a22"/><rect x="140" y="190" width="14" height="70" fill="#5a3a22"/><rect x="446" y="190" width="14" height="70" fill="#5a3a22"/><path d="M250 168h70v-26c22-4 22-36 0-36-4-18-30-22-36-6-12-12-36-4-34 14-22 2-22 32 0 34z" fill="#fff6e6"/><rect x="250" y="150" width="70" height="8" fill="#e6cf7e"/><rect x="350" y="150" width="70" height="20" fill="#efe3c2" transform="rotate(-6 385 160)"/><rect x="440" y="120" width="10" height="50" fill="#efe3c2"/><ellipse cx="445" cy="114" rx="6" ry="10" fill="#ffb75c"/>`}
   const snow=Array.from({length:50},()=>`<circle class="snow" cx="${(r()*600)|0}" cy="${(r()*220)|0}" r="${(1+r()*2).toFixed(1)}" fill="#fff" opacity="${(.4+r()*.5).toFixed(2)}"/>`).join('');
   const st=Array.from({length:12},(_,i)=>`<path d="M${i*52-10} 92h52l-6 46h-52z" fill="${i%2?'#fff6e6':'#d8303f'}"/>`).join('');
-  const ppl=Array.from({length:7},(_,i)=>`<g transform="translate(${40+i*34} ${200+(i%2)*4})"><circle cy="-46" r="11" fill="#0c1428"/><rect x="-12" y="-36" width="24" height="40" rx="10" fill="#0c1428"/></g>`).join('');
+  const ppl=Array.from({length:6},(_,i)=>`<g transform="translate(${30+i*34} ${200+(i%2)*4})"><circle cy="-46" r="11" fill="#0c1428"/><rect x="-12" y="-36" width="24" height="40" rx="10" fill="#0c1428"/></g>`).join('');
+  const two=k==='together'?`<g transform="translate(330 206)"><circle cy="-62" r="13" fill="#f3d9b5"/><rect x="-15" y="-48" width="30" height="50" rx="12" fill="#fff6e6"/></g><g transform="translate(380 206)"><circle cy="-62" r="13" fill="#e8c49a"/><rect x="-15" y="-48" width="30" height="50" rx="12" fill="#fff6e6"/></g>`:'';
+  return`<defs><linearGradient id="nk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e1730"/><stop offset="1" stop-color="#2a3a70"/></linearGradient></defs><rect width="600" height="260" fill="url(#nk)"/><path d="M0 170h60v-80h70v50h60v-100h70v120h50v-60h80v70h70v-110h70v110h70v80H0z" fill="#0b1224"/>${snow}<ellipse cx="420" cy="170" rx="220" ry="110" fill="#ffcf6b" opacity=".18"/><g transform="translate(250 0)">${st}<rect x="20" y="138" width="8" height="80" fill="#5a2c0a"/><rect x="300" y="138" width="8" height="80" fill="#5a2c0a"/><rect x="0" y="206" width="350" height="54" fill="#7a3f14"/><text x="170" y="240" text-anchor="middle" fill="#ffd66b" font-family="Jua" font-size="18">${k==='together'?'둘이서 굽는 붕어빵':'붕어빵 3개 2천원'}</text></g>${ppl}${two}<rect x="0" y="246" width="600" height="14" fill="#eef2ff"/>`}
+function ending(k){k=ENDS[k]?k:'alone';S.won=S.won||Date.now();if(!S.ends.includes(k))S.ends.push(k);save(1);const E=ENDS[k];
   const m=Math.max(1,Math.round((S.won-S.start)/60000));
-  const o=$('ov');o.dataset.lock='1';o.innerHTML=`<div class="ovin"><svg viewBox="0 0 600 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="nk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e1730"/><stop offset="1" stop-color="#2a3a70"/></linearGradient></defs><rect width="600" height="260" fill="url(#nk)"/><path d="M0 170h60v-80h70v50h60v-100h70v120h50v-60h80v70h70v-110h70v110h70v80H0z" fill="#0b1224"/>${snow}<ellipse cx="420" cy="170" rx="220" ry="110" fill="#ffcf6b" opacity=".18"/><g transform="translate(250 0)">${st}<rect x="20" y="138" width="8" height="80" fill="#5a2c0a"/><rect x="300" y="138" width="8" height="80" fill="#5a2c0a"/><rect x="0" y="206" width="350" height="54" fill="#7a3f14"/><text x="170" y="236" text-anchor="middle" fill="#ffd66b" font-family="Jua" font-size="18">붕어빵 3개 2천원</text></g>${ppl}<rect x="0" y="246" width="600" height="14" fill="#eef2ff"/></svg>
-  <h2>바깥은 겨울밤이었다</h2><p>계단 끝은 골목 모퉁이의 붕어빵 포장마차 바로 아래였다. 줄 선 사람들이 김 나는 봉투를 받아 간다. 주인 할머니가 네게 봉투 하나를 내민다. "고생했어. 이번엔 네가 먹을 차례야."</p>
-  <dl><div><dt>탈출까지</dt><dd>${m>=60?Math.floor(m/60)+'시간 ':''}${m%60}분</dd></div><div><dt>보낸 붕어빵</dt><dd>${fmt(S.delivered)}개</dd></div><div><dt>태운 붕어빵</dt><dd>${fmt(S.burnt)}개</dd></div><div><dt>번 돈</dt><dd>${fmt(S.delivered*0+S.money)}원 남음</dd></div></dl>
-  <div class="btns"><button class="pri" id="again">처음부터 다시</button><button id="back">조리실로 돌아가기</button></div></div>`;
+  const o=$('ov');o.dataset.lock='1';o.innerHTML=`<div class="ovin"><svg viewBox="0 0 600 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sceneSVG(k)}</svg>
+  <h2>${E.h}</h2><p>${E.p}</p>
+  <dl><div><dt>엔딩까지</dt><dd>${m>=60?Math.floor(m/60)+'시간 ':''}${m%60}분</dd></div><div><dt>보낸 붕어빵</dt><dd>${fmt(S.delivered)}개</dd></div><div><dt>태운 붕어빵</dt><dd>${fmt(S.burnt)}개</dd></div><div><dt>모은 엔딩</dt><dd>${S.ends.length} / 4</dd></div></dl>
+  <div class="gal">${Object.entries(ENDS).map(([id,e])=>`<span class="${S.ends.includes(id)?'on':''}">${S.ends.includes(id)?e.n:'???'}</span>`).join('')}</div>
+  <div class="btns"><button class="pri" id="again">처음부터 다시</button><button id="back">${k==='chef'?'계속 굽기':'조리실로 돌아가기'}</button></div></div>`;
   o.hidden=false;$('again').onclick=()=>{o.hidden=true;o.dataset.lock='';doReset()};$('back').onclick=()=>{o.hidden=true;o.dataset.lock=''}}
 
 /* loop */
 function hud(){
   $('money').textContent=fmt(S.money)+'원';$('deliv').textContent=fmt(S.delivered);
-  $('meta').textContent=`구운 붕어빵 ${fmt(S.made)}개 · 태운 것 ${fmt(S.burnt)}개`;
+  $('meta').textContent=`구운 붕어빵 ${fmt(S.made)}개 · 태운 것 ${fmt(S.burnt)}개 · 엔딩 ${S.ends.length}/4`;
   drawPlate();if(trayDirty)drawTray();refreshShop();
+  if($('ov').hidden){const c=CH.find(c=>!S.cdone.includes(c.id)&&c.when());if(c)showChoice(c)}
   if(!$('hint').textContent||!ht)$('hint').textContent=guide();
 }
 let prev=performance.now(),acc=0;
 function loop(now){const dt=Math.min(.5,(now-prev)/1000);prev=now;const ct=cookT();
+  if(!$('ov').hidden){requestAnimationFrame(loop);return}
   if(pour!==null){const sl=S.slots[pour];if(!sl||sl.s!=='empty')pour=null;else{sl.p=(sl.p||0)+dt;if(sl.p>=pourT()){set(sl,'batter');pour=null}}}
   for(const sl of S.slots){if(sl.s==='empty'||sl.s==='batter')continue;sl.t+=dt;
     if(sl.s==='cookA'&&sl.t>=ct)set(sl,'flip');else if(sl.s==='cookB'&&sl.t>=ct)set(sl,'done');else if((sl.s==='flip'||sl.s==='done')&&sl.t>=BURN)set(sl,'burnt')}
@@ -326,18 +371,18 @@ async function initCloud(){
     const ref=db.doc('data/users/'+id+'/save');
     const snap=await ref.get();
     if(snap.exists){const d=snap.data(),st=d&&d.state;cloudAt=+(d&&d.at)||0;
-      if(st&&st.slots&&cloudAt>(S.at||0)){S=Object.assign(fresh(),JSON.parse(JSON.stringify(st)),{m:Object.assign(fresh().m,st.m||{})});lastJ='';boot();toast('내 계정에 저장된 진행 상황을 불러왔어요')}}
+      if(st&&st.slots&&cloudAt>(S.at||0)){S=Object.assign(fresh(),JSON.parse(JSON.stringify(st)),{m:Object.assign(fresh().m,st.m||{}),fl:Object.assign(fresh().fl,st.fl||{})});lastJ='';boot();toast('내 계정에 저장된 진행 상황을 불러왔어요')}}
     cdoc=ref;$('sv').textContent='내 계정에 자동 저장 중';
   }catch(e){}
   clearTimeout(to);done();save(1);
 }
 const rs=$('reset');let armed=0;
 rs.onclick=()=>{if(!armed){armed=1;rs.textContent='정말 지울까요? 한 번 더';rs.classList.add('warn');setTimeout(()=>{armed=0;rs.textContent='처음부터';rs.classList.remove('warn')},4000);return}doReset()};
-function doReset(){S=fresh();S.at=Date.now();armed=0;rs.textContent='처음부터';rs.classList.remove('warn');boot()}
+function doReset(){const e=S.ends||[];S=fresh();S.ends=e;S.at=Date.now();armed=0;rs.textContent='처음부터';rs.classList.remove('warn');boot()}
 function boot(){built=-1;trayDirty=1;setTool(S.tool||'ladle');drawShop();drawChips();renderNotes();renderDoor();checkNotes();save();hud()}
 function start(data){let d=data&&data.slots?data:null;
   if(!d){try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}
-  if(d)S=Object.assign(fresh(),d,{m:Object.assign(fresh().m,d.m||{})});
+  if(d)S=Object.assign(fresh(),d,{m:Object.assign(fresh().m,d.m||{}),fl:Object.assign(fresh().fl,d.fl||{})});
   boot();requestAnimationFrame(loop);initCloud()}
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
