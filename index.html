@@ -76,6 +76,13 @@ h1{font:400 clamp(28px,3.6vw,40px)/1.05 Jua,sans-serif;margin:0;letter-spacing:-
 .heavy{background:none;border:2px dashed var(--key);border-radius:10px;padding:4px 6px;color:var(--key);font:400 13px Jua,sans-serif;cursor:pointer;display:flex;align-items:center;gap:4px;width:100%;animation:wob .5s ease-in-out infinite alternate}
 .heavy svg{width:44px;aspect-ratio:200/120}.heavy path{fill:#a47a2c;stroke:var(--key);stroke-width:6}
 .tl{font-size:13px;color:var(--soft);margin:0}
+.pricebox{background:#ffffff08;border:1px solid var(--line);border-radius:12px;padding:10px}
+.pl{font-size:13px;color:var(--soft)}
+.pr{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0}
+.pr b{font:400 24px Jua,sans-serif;white-space:nowrap}
+.pr button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:#ffffff0d;color:var(--ink);font:400 22px Jua,sans-serif;cursor:pointer}
+.pr button:hover{border-color:var(--gold)}
+.re{font-size:13px;color:var(--soft)}.re.ok{color:#9fe0a8}.re.bad{color:#ff9a90}
 .door{width:100%;border:3px solid var(--key);background:#2a2014;color:var(--key);border-radius:12px;padding:12px 8px;font:400 17px Jua,sans-serif;cursor:pointer;animation:wob .8s ease-in-out infinite alternate}
 .tools{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .tool{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:12px;border:2px solid var(--line);background:#ffffff08;color:var(--ink);font:400 17px Jua,sans-serif;cursor:pointer;padding:6px 10px}
@@ -145,6 +152,7 @@ h2{font:400 21px/1.1 Jua,sans-serif;margin:0 0 10px}
         <button class="hatch" id="hatch">배식구</button>
         <div class="tray" id="tray" aria-label="쟁반"></div>
         <p class="tl">쟁반</p>
+        <div class="pricebox"><div class="pl" id="pl">판매가</div><div class="pr"><button id="pm" aria-label="10원 내리기">−</button><b id="pv">50원</b><button id="pp" aria-label="10원 올리기">+</button></div><div class="re" id="re"></div></div>
         <div id="doorWrap"></div>
       </div>
     </div>
@@ -180,10 +188,11 @@ const FR=[
  '세 번째 조각. "기계를 들이면 손이 비어. 그 손으로 찾아."',
  '네 번째 조각. "문은 화로 뒤에 있어. 이제 거의 다 왔어."',
  '다섯 번째 조각이 맞물리자 열쇠가 되었다. 화로 뒤에서 차가운 바람이 새어 들어온다.'];
-const fresh=()=>({money:0,delivered:0,made:0,burnt:0,slots:[{s:'empty',t:0},{s:'empty',t:0}],tray:[],m:{disp:0,inj:0,flip:0,grab:0,conv:0},heat:0,ladle:0,price:0,hv:0,keys:0,seen:[],log:[],won:0,start:Date.now(),tool:'ladle'});
+const fresh=()=>({money:0,delivered:0,made:0,burnt:0,slots:[{s:'empty',t:0},{s:'empty',t:0}],tray:[],m:{disp:0,inj:0,flip:0,grab:0,conv:0},heat:0,ladle:0,sell:0,sign:0,price:0,hv:0,keys:0,seen:[],log:[],won:0,start:Date.now(),tool:'ladle'});
 let S=fresh();
 const fmt=n=>{n=Math.floor(n);return n>=1e8?(n/1e8).toFixed(2)+'억':n>=1e4?(n/1e4).toFixed(n>=1e6?0:1)+'만':n.toLocaleString('ko-KR')};
 const price=()=>50+25*S.price, cookT=()=>3*.8**S.heat, pourT=()=>1.4*.75**S.ladle, BURN=5;
+const sellP=()=>S.sell||price(), tol=()=>1.2+.15*S.sign, rate=()=>Math.min(1,(tol()*price()/sellP())**3);
 const MACH=[
  {id:'disp',n:'반죽 디스펜서',d:'빈 칸에 반죽을 붓는다',c:900},
  {id:'inj',n:'팥 주입기',d:'반죽에 팥을 넣는다',c:1350},
@@ -193,8 +202,9 @@ const MACH=[
 const SHOP=[
  {id:'slot',n:'틀 한 칸 더',d:'굽는 칸 +1',lv:()=>S.slots.length-2,max:10,c:l=>250*1.55**l,buy:()=>S.slots.push({s:'empty',t:0})},
  {id:'ladle',n:'큰 국자',d:'반죽 붓는 시간 25% 단축',lv:()=>S.ladle,max:5,c:l=>300*1.9**l,buy:()=>S.ladle++},
+ {id:'sign',n:'간판 달기',d:'손님이 비싼 값도 참아 준다',lv:()=>S.sign,max:6,c:l=>800*2**l,buy:()=>S.sign++},
  {id:'heat',n:'화력 올리기',d:'굽는 시간 20% 단축',lv:()=>S.heat,max:5,c:l=>500*2**l,buy:()=>S.heat++},
- {id:'price',n:'좋은 팥 쓰기',d:'한 개 값 +25원',lv:()=>S.price,max:8,c:l=>600*2.1**l,buy:()=>S.price++},
+ {id:'price',n:'좋은 팥 쓰기',d:'적정가 +25원',lv:()=>S.price,max:8,c:l=>600*2.1**l,buy:()=>S.price++},
  ...MACH.map(m=>({id:m.id,n:m.n,d:m.d+' · 레벨마다 빨라짐',lv:()=>S.m[m.id],max:6,c:l=>m.c*1.9**l,buy:()=>S.m[m.id]++}))];
 const NEED={empty:'ladle',batter:'spoon',flip:'tong',done:'tong',burnt:'tong'};
 const TN={ladle:'국자',spoon:'팥 숟가락',tong:'집게'};
@@ -210,7 +220,10 @@ function act(i,tool){const sl=S.slots[i];if(!sl)return 0;
   return 0}
 function set(sl,s){sl.s=s;sl.t=0;sl.p=0;return 1}
 function toTray(){S.made++;const h=S.hv<5&&S.delivered>=TH[S.hv];if(h)S.hv++;S.tray.push(h?1:0);trayDirty=1}
-function send(){const n=S.tray.filter(x=>!x).length;if(!n)return 0;S.tray=S.tray.filter(x=>x);S.money+=n*price();S.delivered+=n;trayDirty=1;
+function send(){const n=S.tray.filter(x=>!x).length;if(!n)return 0;const r=rate();let a=0;for(let k=0;k<n;k++)if(Math.random()<r)a++;
+  if(!a){hint('너무 비싸서 아무도 안 사 갔어요. 판매가를 내려 보세요');return 0}
+  let left=a;S.tray=S.tray.filter(x=>x||!(left-->0));S.money+=a*sellP();S.delivered+=a;trayDirty=1;
+  if(a<n)hint(`비싸다며 ${n-a}개가 돌아왔어요`);
   const h=$('hatch');h.classList.add('sent');setTimeout(()=>h.classList.remove('sent'),120);checkNotes();return 1}
 function addNote(t,k){S.log.push({t,k:k?1:0,d:S.delivered});renderNotes();toast(t)}
 function checkNotes(){NOTES.forEach(([at,t],i)=>{if(S.delivered>=at&&!S.seen.includes(i)){S.seen.push(i);addNote(t)}})}
@@ -253,7 +266,12 @@ let trayDirty=1;
 function drawTray(){trayDirty=0;const n=S.tray.filter(x=>!x).length,hv=S.tray.filter(x=>x).length;
   $('tray').innerHTML=(hv?`<button class="heavy" id="heavy">${fishIcon}무거운 붕어빵 · 눌러서 쪼개기</button>`:'')+Array.from({length:Math.min(n,12)},()=>`<span class="t">${fishIcon}</span>`).join('')+(n>12?`<span class="more">+${n-12}</span>`:'');
   if(hv)$('heavy').onclick=crack;
-  const h=$('hatch');h.disabled=!n;h.textContent=n?`배식구로 보내기 · ${n}개 (${fmt(n*price())}원)`:'배식구';}
+  const h=$('hatch');h.disabled=!n;h.textContent=n?`배식구로 보내기 · ${n}개 (개당 ${fmt(sellP())}원)`:'배식구';}
+function priceUI(){const r=rate(),p=sellP(),re=$('re');$('pv').textContent=fmt(p)+'원';$('pl').textContent=`판매가 · 적정가 ${fmt(price())}원`;
+  re.className='re '+(r>=1?'ok':r<.4?'bad':'');
+  re.textContent=r>=1?(p<price()?'싸다며 좋아해요 · 다 팔림':'적당하대요 · 다 팔림'):`${r<.4?'너무':'조금'} 비싸대요 · 약 ${Math.round(r*100)}% 팔림`}
+$('pm').onclick=()=>{S.sell=Math.max(10,sellP()-10);trayDirty=1;hud()};
+$('pp').onclick=()=>{S.sell=Math.min(price()*4,sellP()+10);trayDirty=1;hud()};
 $('hatch').onclick=()=>{send();hud()};
 
 /* machines */
@@ -292,7 +310,7 @@ function ending(){S.won=S.won||Date.now();save();let s=9;const r=()=>(s=s*16807%
 function hud(){
   $('money').textContent=fmt(S.money)+'원';$('deliv').textContent=fmt(S.delivered);
   $('meta').textContent=`구운 붕어빵 ${fmt(S.made)}개 · 태운 것 ${fmt(S.burnt)}개`;
-  drawPlate();if(trayDirty)drawTray();refreshShop();
+  drawPlate();if(trayDirty)drawTray();refreshShop();priceUI();
   if(!$('hint').textContent||!ht)$('hint').textContent=guide();
 }
 let prev=performance.now(),acc=0;
