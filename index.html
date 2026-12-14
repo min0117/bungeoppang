@@ -189,11 +189,11 @@ let S=fresh();
 const fmt=n=>{n=Math.floor(n);return n>=1e8?(n/1e8).toFixed(2)+'억':n>=1e4?(n/1e4).toFixed(n>=1e6?0:1)+'만':n.toLocaleString('ko-KR')};
 const price=()=>50+25*S.price, cookT=()=>3*.8**S.heat, pourT=()=>1.4*.75**S.ladle, BURN=5;
 const MACH=[
- {id:'disp',n:'반죽 디스펜서',d:'빈 칸에 반죽을 붓는다',c:900},
- {id:'inj',n:'팥 주입기',d:'반죽에 팥을 넣는다',c:1350},
- {id:'flip',n:'자동 뒤집개',d:'때가 되면 뒤집는다',c:2100},
- {id:'grab',n:'집게 로봇',d:'다 구운 건 꺼내고 탄 건 버린다',c:3000},
- {id:'conv',n:'배식 컨베이어',d:'쟁반을 배식구로 보낸다',c:1600}];
+ {id:'disp',n:'반죽 디스펜서',d:'빈 칸에 반죽을 붓는다',c:2000},
+ {id:'inj',n:'팥 주입기',d:'반죽에 팥을 넣는다',c:3000},
+ {id:'flip',n:'자동 뒤집개',d:'때가 되면 뒤집는다',c:4500},
+ {id:'grab',n:'집게 로봇',d:'다 구운 건 꺼내고 탄 건 버린다',c:6500},
+ {id:'conv',n:'배식 컨베이어',d:'쟁반을 배식구로 보낸다',c:3500}];
 const SHOP=[
  {id:'slot',n:'틀 한 칸 더',d:'굽는 칸 +1',lv:()=>S.slots.length-2,max:10,c:l=>250*1.55**l,buy:()=>S.slots.push({s:'empty',t:0})},
  {id:'ladle',n:'큰 국자',d:'반죽 붓는 시간 25% 단축',lv:()=>S.ladle,max:5,c:l=>300*1.9**l,buy:()=>S.ladle++},
