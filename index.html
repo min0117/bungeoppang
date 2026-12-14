@@ -351,14 +351,15 @@ function sceneSVG(k){let s=9;const r=()=>(s=s*16807%2147483647)/2147483647;
   const ppl=Array.from({length:6},(_,i)=>`<g transform="translate(${30+i*34} ${200+(i%2)*4})"><circle cy="-46" r="11" fill="#0c1428"/><rect x="-12" y="-36" width="24" height="40" rx="10" fill="#0c1428"/></g>`).join('');
   const two=k==='together'?`<g transform="translate(330 206)"><circle cy="-62" r="13" fill="#f3d9b5"/><rect x="-15" y="-48" width="30" height="50" rx="12" fill="#fff6e6"/></g><g transform="translate(380 206)"><circle cy="-62" r="13" fill="#e8c49a"/><rect x="-15" y="-48" width="30" height="50" rx="12" fill="#fff6e6"/></g>`:'';
   return`<defs><linearGradient id="nk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e1730"/><stop offset="1" stop-color="#2a3a70"/></linearGradient></defs><rect width="600" height="260" fill="url(#nk)"/><path d="M0 170h60v-80h70v50h60v-100h70v120h50v-60h80v70h70v-110h70v110h70v80H0z" fill="#0b1224"/>${snow}<ellipse cx="420" cy="170" rx="220" ry="110" fill="#ffcf6b" opacity=".18"/><g transform="translate(250 0)">${st}<rect x="20" y="138" width="8" height="80" fill="#5a2c0a"/><rect x="300" y="138" width="8" height="80" fill="#5a2c0a"/><rect x="0" y="206" width="350" height="54" fill="#7a3f14"/><text x="170" y="240" text-anchor="middle" fill="#ffd66b" font-family="Jua" font-size="18">${k==='together'?'둘이서 굽는 붕어빵':'붕어빵 3개 2천원'}</text></g>${ppl}${two}<rect x="0" y="246" width="600" height="14" fill="#eef2ff"/>`}
-function ending(k){k=ENDS[k]?k:'alone';S.won=S.won||Date.now();if(!S.ends.includes(k))S.ends.push(k);save(1);const E=ENDS[k];
+function ending(k){k=ENDS[k]?k:'alone';S.endK=k;S.won=S.won||Date.now();if(!S.ends.includes(k))S.ends.push(k);save(1);const E=ENDS[k];
   const m=Math.max(1,Math.round((S.won-S.start)/60000));
   const o=$('ov');o.dataset.lock='1';o.innerHTML=`<div class="ovin"><svg viewBox="0 0 600 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sceneSVG(k)}</svg>
   <h2>${E.h}</h2><p>${E.p}</p>
   <dl><div><dt>엔딩까지</dt><dd>${m>=60?Math.floor(m/60)+'시간 ':''}${m%60}분</dd></div><div><dt>보낸 붕어빵</dt><dd>${fmt(S.delivered)}개</dd></div><div><dt>태운 붕어빵</dt><dd>${fmt(S.burnt)}개</dd></div><div><dt>모은 엔딩</dt><dd>${S.ends.filter(x=>!ENDS[x].hid).length} / 4${S.ends.includes('loop')?' +히든':''}</dd></div></dl>
   <div class="gal">${Object.entries(ENDS).map(([id,e])=>`<span class="${S.ends.includes(id)?(e.hid?'hid':'on'):''}">${S.ends.includes(id)?e.n:e.hid?'?':'???'}</span>`).join('')}</div>
-  <div class="btns"><button class="pri" id="again">처음부터 다시</button><button id="back">${k==='chef'?'계속 굽기':'조리실로 돌아가기'}</button></div></div>`;
-  o.hidden=false;$('again').onclick=()=>{o.hidden=true;o.dataset.lock='';doReset()};$('back').onclick=()=>{o.hidden=true;o.dataset.lock=''}}
+  <p>이 판의 이야기는 여기서 끝났어요. 다른 엔딩은 새 판에서 다른 선택으로 찾아보세요.</p>
+  <div class="btns"><button class="pri" id="again">처음부터 다시</button></div></div>`;
+  o.hidden=false;$('again').onclick=()=>{o.hidden=true;o.dataset.lock='';doReset()}}
 
 /* loop */
 function hud(){
@@ -408,7 +409,7 @@ async function initCloud(){
 const rs=$('reset');let armed=0;
 rs.onclick=()=>{if(!armed){armed=1;rs.textContent='정말 지울까요? 한 번 더';rs.classList.add('warn');setTimeout(()=>{armed=0;rs.textContent='처음부터';rs.classList.remove('warn')},4000);return}doReset()};
 function doReset(){const e=S.ends||[];S=fresh();S.ends=e;S.at=Date.now();armed=0;rs.textContent='처음부터';rs.classList.remove('warn');boot()}
-function boot(){S.plates=Math.max(S.plates||1,Math.ceil(S.slots.length/PER));S.page=Math.min(S.page||0,S.plates-1);built='';trayDirty=1;setTool(S.tool||'ladle');drawShop();drawChips();renderNotes();renderDoor();checkNotes();save();hud()}
+function boot(){S.plates=Math.max(S.plates||1,Math.ceil(S.slots.length/PER));S.page=Math.min(S.page||0,S.plates-1);built='';trayDirty=1;setTool(S.tool||'ladle');drawShop();drawChips();renderNotes();renderDoor();checkNotes();save();hud();if(S.endK)ending(S.endK)}
 function start(data){let d=data&&data.slots?data:null;
   if(!d){try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}
   if(d)S=Object.assign(fresh(),d,{m:Object.assign(fresh().m,d.m||{}),fl:Object.assign(fresh().fl,d.fl||{})});
