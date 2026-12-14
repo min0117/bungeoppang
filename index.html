@@ -190,7 +190,7 @@ const NOTES=[
 const FR=[
  '팥 속에서 녹슨 쇳조각이 나왔다. 열쇠의 반쪽 같다. 종이가 감겨 있다: "나도 여기 있었어."',
  '나머지 반쪽이 나왔다. 맞추니 작은 열쇠가 됐다. 종이: "구석 철문으로 올라가. 위층일수록 값을 더 쳐 줘."',
- '또 조각이 나왔다. "배식구 쪽지는 믿지 마. 다음 열쇠도 반쪽씩이야."',
+ '또 조각이 나왔다. "배식구 쪽지는 믿지 마. 다음 열쇠도 반쪽씩이야. 그리고 붕어빵은 하나도 태우지 마."',
  '두 번째 열쇠가 완성됐다. "지하 1층으로 가. 거기선 손님 발소리가 들릴 거야."',
  '마지막 조각. 이것만으로 열쇠다. "문은 화로 뒤에 있어. 이번엔 진짜 바깥이야."'];
 const fresh=()=>({money:0,delivered:0,made:0,burnt:0,slots:[{s:'empty',t:0},{s:'empty',t:0}],tray:[],m:{disp:0,inj:0,flip:0,grab:0,conv:0},heat:0,ladle:0,floor:0,plates:1,page:0,price:0,hv:0,keys:0,found:0,lost:0,fl:{o:0,r:0,f:0},cdone:[],ends:[],seen:[],log:[],won:0,start:Date.now(),tool:'ladle'});
@@ -332,7 +332,7 @@ const ENDS={
 function choice(){const o=$('ov');o.dataset.lock='';const opts=[['go','계단을 혼자 올라간다','alone']];
   if(S.fl.f>=2)opts.unshift(['tg','벽을 두드려 옆 칸 요리사와 함께 나간다','together']);
   if(S.fl.r>=2)opts.push(['tr','계단 대신 배식구 너머로 쳐들어간다','truth']);
-  if(S.ends.some(k=>ENDS[k]&&!ENDS[k].hid)&&!S.lost&&S.fl.f>=1)opts.push(['lp','열쇠 조각마다 쪽지를 감아 팥 속에 다시 넣는다','loop']);
+  if(S.ends.some(k=>ENDS[k]&&!ENDS[k].hid)&&!S.lost&&S.fl.f>=1&&!S.burnt)opts.push(['lp','열쇠 조각마다 쪽지를 감아 팥 속에 다시 넣는다','loop']);
   o.innerHTML=`<div class="ovin"><h2>열쇠가 돌아간다</h2><p>문 너머로 위로 올라가는 좁은 계단이 보인다. 뒤에서는 틀이 계속 달그락거린다.${S.fl.f>=2?' 벽 너머에서 똑 똑, 익숙한 박자가 들린다.':''}${S.fl.r>=2?' 배식구 덮개가 오늘따라 헐겁다.':''}</p><div class="btns col">${opts.map(([id,l],i)=>`<button id="${id}" class="${i?'':'pri'}">${l}</button>`).join('')}<button id="stay">조금 더 굽는다</button></div></div>`;
   o.hidden=false;opts.forEach(([id,,k])=>$(id).onclick=()=>ending(k));$('stay').onclick=()=>o.hidden=true;$(opts[0][0]).focus()}
 function sceneSVG(k){let s=9;const r=()=>(s=s*16807%2147483647)/2147483647;
