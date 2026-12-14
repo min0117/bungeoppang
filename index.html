@@ -187,18 +187,18 @@ const FR=[
 const fresh=()=>({money:0,delivered:0,made:0,burnt:0,slots:[{s:'empty',t:0},{s:'empty',t:0}],tray:[],m:{disp:0,inj:0,flip:0,grab:0,conv:0},heat:0,ladle:0,price:0,hv:0,keys:0,found:0,lost:0,fl:{o:0,r:0,f:0},cdone:[],ends:[],seen:[],log:[],won:0,start:Date.now(),tool:'ladle'});
 let S=fresh();
 const fmt=n=>{n=Math.floor(n);return n>=1e8?(n/1e8).toFixed(2)+'억':n>=1e4?(n/1e4).toFixed(n>=1e6?0:1)+'만':n.toLocaleString('ko-KR')};
-const price=()=>50+25*S.price, cookT=()=>3*.8**S.heat, pourT=()=>1.4*.75**S.ladle, BURN=5;
+const price=()=>10+5*S.price, cookT=()=>3*.8**S.heat, pourT=()=>1.4*.75**S.ladle, BURN=5;
 const MACH=[
- {id:'disp',n:'반죽 디스펜서',d:'빈 칸에 반죽을 붓는다',c:2500},
- {id:'inj',n:'팥 주입기',d:'반죽에 팥을 넣는다',c:3750},
- {id:'flip',n:'자동 뒤집개',d:'때가 되면 뒤집는다',c:5600},
- {id:'grab',n:'집게 로봇',d:'다 구운 건 꺼내고 탄 건 버린다',c:8100},
- {id:'conv',n:'배식 컨베이어',d:'쟁반을 배식구로 보낸다',c:4400}];
+ {id:'disp',n:'반죽 디스펜서',d:'빈 칸에 반죽을 붓는다',c:500},
+ {id:'inj',n:'팥 주입기',d:'반죽에 팥을 넣는다',c:750},
+ {id:'flip',n:'자동 뒤집개',d:'때가 되면 뒤집는다',c:1120},
+ {id:'grab',n:'집게 로봇',d:'다 구운 건 꺼내고 탄 건 버린다',c:1620},
+ {id:'conv',n:'배식 컨베이어',d:'쟁반을 배식구로 보낸다',c:880}];
 const SHOP=[
- {id:'slot',n:'틀 한 칸 더',d:'굽는 칸 +1',lv:()=>S.slots.length-2,max:10,c:l=>250*1.55**l,buy:()=>S.slots.push({s:'empty',t:0})},
- {id:'ladle',n:'큰 국자',d:'반죽 붓는 시간 25% 단축',lv:()=>S.ladle,max:5,c:l=>300*1.9**l,buy:()=>S.ladle++},
- {id:'heat',n:'화력 올리기',d:'굽는 시간 20% 단축',lv:()=>S.heat,max:5,c:l=>500*2**l,buy:()=>S.heat++},
- {id:'price',n:'좋은 재료 주문하기',d:()=>`맛있어지면 배식구 너머에서 한 개에 ${fmt(price())}원 → ${fmt(price()+25)}원을 쳐 준다`,lv:()=>S.price,max:12,c:l=>1500*2.2**l,buy:()=>S.price++},
+ {id:'slot',n:'틀 한 칸 더',d:'굽는 칸 +1',lv:()=>S.slots.length-2,max:10,c:l=>50*1.55**l,buy:()=>S.slots.push({s:'empty',t:0})},
+ {id:'ladle',n:'큰 국자',d:'반죽 붓는 시간 25% 단축',lv:()=>S.ladle,max:5,c:l=>60*1.9**l,buy:()=>S.ladle++},
+ {id:'heat',n:'화력 올리기',d:'굽는 시간 20% 단축',lv:()=>S.heat,max:5,c:l=>100*2**l,buy:()=>S.heat++},
+ {id:'price',n:'좋은 재료 주문하기',d:()=>`맛있어지면 배식구 너머에서 한 개에 ${fmt(price())}원 → ${fmt(price()+5)}원을 쳐 준다`,lv:()=>S.price,max:12,c:l=>300*2.2**l,buy:()=>S.price++},
  ...MACH.map(m=>({id:m.id,n:m.n,d:m.d+' · 레벨마다 빨라짐',lv:()=>S.m[m.id],max:6,c:l=>m.c*1.9**l,buy:()=>S.m[m.id]++}))];
 const NEED={empty:'ladle',batter:'spoon',flip:'tong',done:'tong',burnt:'tong'};
 const TN={ladle:'국자',spoon:'팥 숟가락',tong:'집게'};
@@ -284,7 +284,7 @@ let tt;function toast(m){document.querySelector('.toast')?.remove();const t=docu
 const CH=[
  {id:'c1',when:()=>S.delivered>=10,t:'배식구 옆에 몽당연필이 굴러 있다. 쪽지 뒷면에 답장을 쓸 수 있을 것 같다.',a:[['"여기서 내보내 주세요."',{r:1},'답장이 돌아왔다: "붕어빵이나 구워라."'],['"더 열심히 굽겠습니다."',{o:1},'답장이 돌아왔다: "착하군. 계속."']]},
  {id:'c2',when:()=>S.delivered>=120,t:'벽 너머에서 똑, 똑, 똑. 누군가 틀을 두드리는 소리가 쉬지 않는다.',a:[['같은 박자로 벽을 두드려 답한다',{f:1},'잠시 조용하더니, 똑 똑. 누군가 대답했다.'],['못 들은 척 반죽을 붓는다',{o:1},'소리는 밤새 이어지다 멎었다.']]},
- {id:'c3',when:()=>S.keys>=1,t:'손바닥 위의 녹슨 열쇠 조각. 배식구에는 "이상한 것을 발견하면 보내라. 보상하겠다."라고 적혀 있다.',a:[['조각을 앞치마 속에 숨긴다',{r:1},'조각을 숨겼다. 심장이 쿵쾅거린다.'],['배식구로 보내 신고한다',{o:2,report:1},'배식구 너머에서 3,000원과 쪽지가 왔다: "잘했다."']]},
+ {id:'c3',when:()=>S.keys>=1,t:'손바닥 위의 녹슨 열쇠 조각. 배식구에는 "이상한 것을 발견하면 보내라. 보상하겠다."라고 적혀 있다.',a:[['조각을 앞치마 속에 숨긴다',{r:1},'조각을 숨겼다. 심장이 쿵쾅거린다.'],['배식구로 보내 신고한다',{o:2,report:1},'배식구 너머에서 600원과 쪽지가 왔다: "잘했다."']]},
  {id:'c4',when:()=>S.delivered>=300,t:'벽 아래에 손가락 하나 들어갈 틈이 있다. 그 너머에서 배고픈 숨소리가 들린다.',a:[['갓 구운 붕어빵을 틈으로 밀어 넣는다',{f:1},'틈 너머에서 작은 목소리: "고마워. 나도 요리사야."'],['쪽지대로 신경 쓰지 않는다',{o:1},'숨소리는 점점 작아졌다.']]},
  {id:'c5',when:()=>S.delivered>=650,t:'쪽지: "너는 몇 번째 요리사인지 기억하나?" 연필이 아직 손에 있다.',a:[['"기억 안 납니다."',{o:1},'"그게 좋다."'],['"마지막 요리사."',{r:1},'한참 뒤에야 답장이 왔다. 글씨가 떨리고 있었다: "두고 보자."']]},
  {id:'c6',when:()=>S.delivered>=1000&&S.keys<5&&S.fl.o>=3,t:'배식구로 금테 두른 쪽지가 들어왔다: "너만큼 성실한 요리사는 처음이다. 이 조리실의 주방장이 되겠나? 다음 요리사들에게 쪽지를 쓰는 일이다."',a:[['주방장이 된다',{chef:1},''],['아직은 굽기만 하겠다',{},'"생각이 바뀌면 말해라."']]}];
@@ -292,7 +292,7 @@ function showChoice(c){const o=$('ov');o.dataset.lock='1';o.innerHTML='<div clas
   c.a.forEach(([lab,eff,res])=>{const b=document.createElement('button');b.textContent=lab;b.onclick=()=>pick(c,lab,eff,res);$('cb').append(b)});
   o.hidden=false;$('cb').firstChild.focus()}
 function pick(c,lab,eff,res){S.cdone.push(c.id);for(const k of['o','r','f'])if(eff[k])S.fl[k]+=eff[k];
-  if(eff.report){S.keys=Math.max(0,S.keys-1);S.lost=1;S.money+=3000;renderDoor()}
+  if(eff.report){S.keys=Math.max(0,S.keys-1);S.lost=1;S.money+=600;renderDoor()}
   const o=$('ov');o.hidden=true;o.dataset.lock='';
   if(eff.chef){ending('chef');return}
   if(res)addNote(`${lab} → ${res}`);hud()}
